@@ -324,6 +324,14 @@ body.vhome #net{display:none}
 .crow .ox{width:40px;min-height:40px;padding:0;border-radius:10px;background:transparent;color:var(--mu);border:1px solid var(--ln)}
 .kduo .kc{border-left:2px solid var(--ln)}.kduo .kc b{color:var(--bad)}
 @media (max-width:560px){.kduo:has(.kc)>div{padding:10px 10px}.kduo:has(.kc) b{font-size:19px!important}.kduo:has(.kc) span{font-size:11.5px!important}}
+.mdues{background:var(--sf);border:1px solid var(--ln);border-radius:18px;padding:14px 16px;margin:14px 0 6px}
+.mdh{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.mdh b{font-size:17px}
+.mdst{font-size:13px;font-weight:800;padding:5px 11px;border-radius:99px}.mdst.ok{background:color-mix(in srgb,#2e9e5b 18%,transparent);color:#2e9e5b}.mdst.bad{background:color-mix(in srgb,var(--bad) 16%,transparent);color:var(--bad)}.mdst.wait{background:color-mix(in srgb,var(--ac) 18%,transparent);color:var(--ac)}
+.mdm{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;margin:14px 0 8px}.mdm span{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;font-weight:700;color:var(--mu)}
+.mdm i{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:13px;font-weight:900;border:2px solid var(--ln)}
+.mdm .ok i{background:#2e9e5b;border-color:#2e9e5b;color:#fff}.mdm .miss i{border-color:var(--bad);color:var(--bad)}.mdm .now i{border-color:var(--ac);border-style:dashed}.mdm .now{color:var(--tx)}.mdm .fut{opacity:.45}
+.mdf{font-size:13px;color:var(--mu);font-weight:600}
+@media (max-width:400px){.mdm{gap:2px}.mdm i{width:20px;height:20px;font-size:11px}.mdm span{font-size:10px}}
 </style>
 </head>
 <body>
@@ -439,6 +447,10 @@ function cariMove(c,k){const bal=cBal(c),o=document.createElement('div');o.class
    const mv={id:uid(),k,a,d:d||(k==='borc'?'Borç':'Ödeme'),t:Date.now()};
    if(k==='odeme'){const ce={id:uid(),k:'out',d:'Cari ödeme: '+c.name+(d?' ('+d+')':''),a,t:Date.now()};S.cash.push(ce);cashSave(ce);mv.cid=ce.id}
    c.h=(c.h||[]).concat(mv);cariSave(c);o.remove();render();snd('ok');toast(k==='borc'?'Borç eklendi':'Ödeme kaydedildi, kasadan düştü')}}}
+function myDues(m){if(!(S.aidat>0)||!m||m.noDues)return '';const n=new Date(),Y=n.getFullYear(),M=n.getMonth(),MN=['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'],MF=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+ const k=i=>Y+'-'+String(i+1).padStart(2,'0')+'_'+m.id,cur=S.dues[k(M)];let paid=0,cnt=0;for(let i=0;i<=M;i++){const r=S.dues[k(i)];if(r){paid+=r.a||S.aidat;cnt++}}
+ const st=cur?'<span class="mdst ok">✓ Ödendi · '+new Date(cur.t).toLocaleDateString('tr-TR',{day:'numeric',month:'long'})+'</span>':n.getDate()>5?'<span class="mdst bad">⚠️ Ödenmedi · son gün 5 '+MF[M]+'tı</span>':'<span class="mdst wait">⏳ Son gün 5 '+MF[M]+'</span>';
+ return '<div class="mdues"><div class="mdh"><b>📅 '+MF[M]+' aidatı · '+money(S.aidat)+'</b>'+st+'</div><div class="mdm">'+MN.map((x,i)=>{const r=S.dues[k(i)],c=r?'ok':i<M?'miss':i===M?'now':'fut';return '<span class="'+c+'"><i>'+(r?'✓':i<M?'!':'')+'</i>'+x+'</span>'}).join('')+'</div><div class="mdf">'+Y+' yılında '+cnt+' ay ödendi · toplam '+money(paid)+'</div></div>'}
 function kasaTot(){const inc=-S.entries.filter(e=>e.k==='pay').reduce((s,e)=>s+e.p,0),aid=Object.values(S.dues).reduce((s,r)=>s+r.a,0),oth=S.cash.filter(x=>x.k==='in').reduce((s,x)=>s+x.a,0),exp=S.cash.filter(x=>x.k==='out').reduce((s,x)=>s+x.a,0);return S.open+inc+aid+oth-exp}
 function cashDel(id){S.cash=S.cash.filter(x=>x.id!==id);save();if(DB)DB.collection('cash').doc(id).delete().catch(netErr)}
 const typing=()=>document.activeElement&&document.activeElement.tagName==='INPUT';
@@ -536,6 +548,7 @@ function render(){setTimeout(tickDraw,0);document.body.classList.toggle('vhome',
   a.innerHTML='<header><div><button class="ghost" data-a="home">‹ Geri</button><h1 style="margin-top:14px">'+esc(m.name)+'</h1></div><div class="bal'+(mb<0?' cr':'')+'"><span>'+(mb<0?'Bakiyen':'Hesabın')+'</span><b>'+money(Math.abs(mb))+'</b></div></header>'+(isBday(m)?'<div class="bdbox"><span>🎂</span><div><b>İyi ki doğdun, '+esc(m.name)+'!</b><small>Hane ailesi olarak nice mutlu yıllar dileriz.</small></div></div>':'')+
   '<div class="grid dg">'+S.drinks.map(d=>{const c=es.filter(e=>e.d===d.name).reduce((s,e)=>s+(e.q||1),0);const im=dImg(d.name);return '<button class="drink'+(im?' pic':'')+(c?' hc':'')+'" data-a="add" data-id="'+d.id+'">'+(im?'<img class="i" src="'+im+'" alt="">':'<span class="i ph">'+esc((d.name||'?').slice(0,1))+'</span>')+(c?'<span class="c">'+c+'</span>':'')+'<span class="n">'+esc(d.name)+'</span><span class="p">'+money(d.price)+'</span></button>'}).join('')+'</div>'+
   '<button class="treatb" data-a="treat">🎁 Herkese benden ısmarla</button>'+
+  myDues(m)+
   '<h2>Hesabındakiler</h2><div class="log">'+(es.length?es.map(e=>'<div'+(e.k==='pay'?' class="pay"':'')+'><span class="t">'+when(e.t)+'</span><span class="d">'+esc(e.d)+(e.q?'<span class="tq">× '+e.q+' kişiye ikram</span>':'')+(e.no?' <span style="color:var(--mu);font-size:14px">'+e.no+'</span>':'')+'</span><b>'+money(e.p)+'</b>'+(e.no?'<button class="x" data-a="rcpt" data-id="'+e.id+'" aria-label="Makbuz">🧾</button>':'')+'<button class="x" data-a="del" data-id="'+e.id+'" aria-label="Sil">✕</button></div>').join(''):'<div class="empty">Henüz bir şey yazılmadı.</div>')+'</div>'+
   '<div class="pay"><div class="ph"><b>Ödeme</b><span>Yönetici PIN’i ister</span></div><div class="acts">'+(es.length&&mb>=0?'<button class="main wide" data-a="settle" data-id="'+cur+'">'+ic('ok')+'Ödeme alındı, hesabı kapat</button>':'')+(mb>0?'<button class="partb" data-a="part" data-id="'+cur+'">'+ic('part')+'Kısmi ödeme</button>':'')+'<button class="topup'+(mb>0?'':' wide')+'" data-a="topup" data-id="'+cur+'">'+ic('plus')+'Bakiye yükle</button></div>'+(mb<0?'<div class="sub" style="margin-top:10px;font-size:14px">Ön ödemeli bakiye var. İçecekler bu bakiyeden düşer, bitince hesaba borç olarak yazılır.</div>':'')+'</div><div class="acts sec"><button class="ghost" data-a="mail" data-id="'+cur+'">'+ic('mail')+'Ekstreyi gönder</button><button class="ghost" data-a="mypin" data-id="'+cur+'">'+ic('lock')+(m.pin?'PIN’imi değiştir':'Kendime PIN koy')+'</button><button class="ghost" data-a="bday" data-id="'+cur+'">🎂 '+(m.bday?bdTxt(m.bday):'Doğum günüm')+'</button></div>'+rcptList(S.entries.filter(x=>x.m===cur&&x.no).sort((x,y)=>y.t-x.t).slice(0,5),'Son makbuzlar',false);
  }else if(view==='cash'){
