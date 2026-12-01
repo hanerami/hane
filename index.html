@@ -332,6 +332,10 @@ body.vhome #net{display:none}
 .mdm .ok i{background:#2e9e5b;border-color:#2e9e5b;color:#fff}.mdm .miss i{border-color:var(--bad);color:var(--bad)}.mdm .now i{border-color:var(--ac);border-style:dashed}.mdm .now{color:var(--tx)}.mdm .fut{opacity:.45}
 .mdf{font-size:13px;color:var(--mu);font-weight:600}
 @media (max-width:400px){.mdm{gap:2px}.mdm i{width:20px;height:20px;font-size:11px}.mdm span{font-size:10px}}
+.msum{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:0 0 10px}.msum span{display:flex;flex-direction:column;gap:2px;background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:8px 10px;font-size:12px;color:var(--mu);font-weight:700}
+.msum b{font-size:15px;color:var(--tx)}.msum b.g{color:#2e9e5b}.msum b.r{color:var(--bad)}.msum .nt{border-color:var(--ac)}
+.log .x.auto{display:grid;place-items:center;color:var(--mu);opacity:.5;border:0;background:transparent}
+@media (max-width:560px){.msum{grid-template-columns:1fr 1fr}.msum .nt{grid-column:1/-1}.log .t{min-width:0;font-size:12.5px}.log div{gap:8px;padding:10px 10px;font-size:15.5px}.log .x.auto{width:20px}}
 </style>
 </head>
 <body>
@@ -558,6 +562,10 @@ function render(){setTimeout(tickDraw,0);document.body.classList.toggle('vhome',
   const ls=S.cash.filter(x=>x.t>=s0&&x.t<e0).sort((x,y)=>y.t-x.t),mexp=ls.filter(x=>x.k==='out').reduce((s,x)=>s+x.a,0),min=ls.filter(x=>x.k==='in').reduce((s,x)=>s+x.a,0);
   const chips=chipsHtml();
   const due=instDue(),cdue=cariTot();
+  const MN=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'],mnm=id=>{const m=S.members.find(x=>x.id===id);return m?m.name:'?'};
+  const dl=Object.entries(S.dues).filter(([k,r])=>r&&r.t>=s0&&r.t<e0).map(([k,r])=>{const mo=+k.slice(5,7),mid=k.slice(8);return {t:r.t,a:r.a||0,d:mnm(mid)+' · '+(MN[mo-1]||'')+' aidatı'}});
+  const pl=S.entries.filter(e=>e.k==='pay'&&e.t>=s0&&e.t<e0).map(e=>({t:e.t,a:-e.p,d:mnm(e.m)+(e.kind==='yukleme'?' · bakiye yükleme':' · hesap ödemesi')}));
+  const maid=dl.reduce((s,x)=>s+x.a,0),mpay=pl.reduce((s,x)=>s+x.a,0),auto=dl.concat(pl),all=ls.map(x=>Object.assign({src:'c'},x)).concat(auto.map(x=>Object.assign({src:'a',k:'in'},x))).sort((x,y)=>y.t-x.t);
   a.innerHTML='<header><div><button class="ghost" data-a="admin">‹ Yönetim</button><h1 style="margin-top:14px">Masraf ve kasa</h1></div><div class="bal"><span>Kasadaki para</span><b'+(total<0?' style="color:var(--bad)"':'')+'>'+money(total)+'</b></div></header>'+
   '<div class="k3i'+(cdue?' k4':'')+'"><div><span>📅 Ödenecek taksitler</span><b class="o">− '+money(due)+'</b></div>'+(cdue?'<div><span>🤝 Carilere borç</span><b class="o">− '+money(cdue)+'</b></div>':'')+'<div class="fr"><span>'+(cdue?'Taksit ve cariler sonrası':'Taksitler sonrası kalan')+'</span><b'+(total-due-cdue<0?' class="neg"':'')+'>'+money(total-due-cdue)+'</b></div></div>'+
   '<h2 style="display:flex;justify-content:space-between;align-items:center;gap:10px">Taksitler<button class="main" data-a="iadd" style="font-size:16px;min-height:44px;padding:0 16px">➕ Taksit ekle</button></h2>'+instHtml()+
@@ -571,8 +579,8 @@ function render(){setTimeout(tickDraw,0);document.body.classList.toggle('vhome',
   '<div class="ed" style="grid-template-columns:1fr 160px"><input id="cd" placeholder="Açıklama (örn. elektrik faturası)" autocomplete="off"><input id="ca" type="number" inputmode="decimal" min="0" step="0.5" placeholder="Tutar (₺)"></div>'+
   '<div class="bar" style="margin-top:8px"><button class="btn-red" data-a="cout">Masraf olarak yaz</button><button class="btn-grn" data-a="cin">Gelir olarak yaz</button></div>'+
   '<h2>'+lab+'</h2><div class="bar" style="margin:0 0 10px"><button class="ghost" data-a="cprev">‹ Önceki ay</button><button class="ghost" data-a="cnext">Sonraki ay ›</button></div>'+
-  '<div class="sub" style="margin-bottom:8px">Bu ay masraf: <b>'+money(mexp)+'</b>, diğer gelir: <b>'+money(min)+'</b></div>'+
-  '<div class="log">'+(ls.length?ls.map(x=>'<div'+(x.k==='in'?' class="pay"':'')+'><span class="t">'+when(x.t)+'</span><span class="d">'+esc(x.d)+'</span><b'+(x.k==='out'?' style="color:var(--bad)"':'')+'>'+(x.k==='in'?'+':'−')+money(x.a)+'</b><button class="x" data-a="cdel" data-id="'+x.id+'" aria-label="Sil">✕</button></div>').join(''):'<div class="empty">Bu ay kayıt yok.</div>')+'</div>'+
+  '<div class="msum"><span>Aidat<b class="g">+'+money(maid)+'</b></span><span>Hesap tahsilatı<b class="g">+'+money(mpay)+'</b></span><span>Diğer gelir<b class="g">+'+money(min)+'</b></span><span>Masraf<b class="r">−'+money(mexp)+'</b></span><span class="nt">Net<b class="'+(maid+mpay+min-mexp<0?'r':'g')+'">'+(maid+mpay+min-mexp<0?'−':'+')+money(Math.abs(maid+mpay+min-mexp))+'</b></span></div>'+
+  '<div class="log">'+(all.length?all.map(x=>'<div'+(x.k==='in'?' class="pay"':'')+'><span class="t">'+when(x.t)+'</span><span class="d">'+esc(x.d)+'</span><b'+(x.k==='out'?' style="color:var(--bad)"':'')+'>'+(x.k==='in'?'+':'−')+money(x.a)+'</b>'+(x.src==='c'?'<button class="x" data-a="cdel" data-id="'+x.id+'" aria-label="Sil">✕</button>':'<span class="x auto" title="Aidat takibinden / üye hesabından gelir">•</span>')+'</div>').join(''):'<div class="empty">Bu ay kayıt yok.</div>')+'</div>'+
   '<h2>Kısayolları düzenle</h2><div class="sub" style="margin:-6px 0 10px">Masraf yazarken kullandığın kısayollar. Adını değiştir, sil ya da yenisini ekle.</div>'+
   S.cats.map((x,i)=>'<div class="ed" style="grid-template-columns:1fr 52px"><input data-f="cat" data-i="'+i+'" value="'+esc(x)+'" autocomplete="off"><button data-a="catdel" data-i="'+i+'" aria-label="Sil">✕</button></div>').join('')+
   '<div class="bar"><button class="ghost" data-a="catadd">+ Kısayol ekle</button></div>';
